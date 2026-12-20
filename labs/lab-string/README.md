@@ -277,7 +277,7 @@ Los tests de `IsEmpty` ya están activos en `StringTest.c`. Corré `make test` y
 
 **P1** — `IsEmpty` podría haberse escrito también como `return s[0] == '\0'`. ¿Son equivalentes? ¿Por qué?
 
-> R:
+> R: Sí, son equivalentes. Por definición del lenguaje, `*s` es lo mismo que `s[0]`: la notación `s[i]` es azúcar sintáctica para `*(s + i)`, así que con `i = 0` queda `*(s + 0)`, es decir, `*s`. Ambas leen el primer carácter y lo comparan con `'\0'`.
 
 ---
 
@@ -328,14 +328,14 @@ make test
 
 **P2** — ¿Qué hace `s + 1`? ¿Por qué avanza al siguiente carácter y no al siguiente byte?
 
-> R:
+> R: `s + 1` es aritmética de punteros: devuelve un puntero al elemento siguiente de `s`. Avanza al siguiente carácter, y no solo al siguiente byte, porque el compilador multiplica el desplazamiento por el tamaño del tipo apuntado (`sizeof(char)`). Como `char` ocupa 1 byte, en este caso coincide con un byte; con un `int *` el mismo `+ 1` avanzaría 4 bytes, es decir, un elemento.
 
 **P3** — Si llamaras a `GetLength(NULL)`, ¿qué pasaría? ¿Por qué las precondiciones del contrato dicen `s != NULL`?
 
-> R:
+> R: Si se llamara `GetLength(NULL)`, `IsEmpty` intentaría desreferenciar un puntero nulo (`*s`), lo que es comportamiento indefinido y en la práctica produce una violación de segmento (segmentation fault). Por eso el contrato exige la precondición `s != NULL`: la función no verifica el puntero, es responsabilidad de quien la llama pasar una cadena válida.
 
 ```
-GETLENGTH_PASA=
+GETLENGTH_PASA=SI
 ```
 _(escribí SI cuando todos los tests de GetLength pasen)_
 
@@ -367,7 +367,7 @@ El `while` termina cuando alguna de las dos cadenas llega a `'\0'`. Después dev
 
 **P4** — ¿Qué dos casos están mal cubiertos por `return 1`? Describí un ejemplo para cada uno.
 
-> R:
+> R: Hay dos casos mal cubiertos. (1) Que `s1` sea un prefijo propio de `s2`: `AreEqual("ab", "abc")` devuelve 1 cuando debería ser 0. (2) Que `s2` sea un prefijo propio de `s1`: `AreEqual("abc", "ab")` devuelve 1 cuando debería ser 0. En ambos casos el `while` termina porque una cadena se acabó, pero la otra todavía tiene caracteres, y `return 1` no lo verifica.
 
 #### Corrección
 
@@ -384,7 +384,7 @@ make test
 ```
 
 ```
-AREEQUAL_PASA=
+AREEQUAL_PASA=SI
 ```
 _(escribí SI cuando todos los tests de AreEqual pasen)_
 
@@ -414,7 +414,7 @@ int AreDecimalDigits(const char *s) {
 
 **P5** — ¿Por qué la cadena vacía no debería considerarse un conjunto de dígitos decimales? Pensalo desde la especificación matemática.
 
-> R:
+> R: Según la especificación matemática, `AreDecimalDigits(ε) = 0`: se requiere al menos un carácter, y todos deben ser dígitos. Una cadena vacía no representa ningún número (no hay dígitos que formen un valor), por lo que no es un conjunto válido de dígitos decimales. Devolver 1 sería una verdad vacua que haría que, por ejemplo, `ToInteger("")` se considerara válida.
 
 #### Corrección
 
@@ -425,7 +425,7 @@ make test
 ```
 
 ```
-AREDECIMALDIGITS_PASA=
+AREDECIMALDIGITS_PASA=SI
 ```
 _(escribí SI cuando todos los tests de AreDecimalDigits pasen)_
 
@@ -452,7 +452,7 @@ make test
 ```
 
 ```
-CONTAINS_PASA=
+CONTAINS_PASA=SI
 ```
 _(escribí SI cuando todos los tests de Contains pasen)_
 
@@ -467,7 +467,7 @@ Antes de implementar, discutí con tu equipo:
 
 **P6** — Conclusión de la discusión:
 
-> R:
+> R: Conclusión: tiene más sentido tener `ToInteger` en un módulo separado `Conversion`. `String` agrupa operaciones cuyo dominio y codominio son cadenas o booleanos sobre cadenas (longitud, igualdad, contenido), mientras que `ToInteger` cruza la frontera entre tipos (String → Integer). Separarla mantiene la cohesión de cada módulo y deja a `String` sin depender del concepto de entero ni del sistema de numeración; además, `Conversion` puede usar `String` (por ejemplo, para validar con `AreDecimalDigits`) sin que `String` dependa de `Conversion`.
 
 ---
 
@@ -494,7 +494,7 @@ int ToInteger(const char *s) {
 
 **P7** — El loop acumula correctamente el valor en `resultado`. ¿Qué está mal en el `return`?
 
-> R:
+> R: El `return` devuelve `signo` (que vale 1 o -1) en lugar del valor acumulado, así que el resultado siempre es 1 o -1 sin importar la cadena. Falta multiplicar: debe devolver `signo * resultado`.
 
 #### Corrección
 
@@ -506,10 +506,10 @@ make test
 
 **P8** — La expresión `*s - '0'` convierte un carácter dígito al entero correspondiente. ¿Por qué funciona? ¿Qué devuelve `'3' - '0'`?
 
-> R:
+> R: Funciona porque los caracteres `'0'` a `'9'` tienen códigos consecutivos y crecientes en ASCII (`'0'` = 48, `'1'` = 49, …, `'9'` = 57), así que restar `'0'` a un carácter dígito da su valor numérico. `'3' - '0'` devuelve 3 (51 - 48).
 
 ```
-TOINTEGER_PASA=
+TOINTEGER_PASA=SI
 ```
 _(escribí SI cuando todos los tests de ToInteger pasen)_
 
@@ -562,7 +562,7 @@ foo
 
 **P9** — ¿Por qué `(void)argc` suprime un warning? ¿Cuándo sería necesario usar `argc`?
 
-> R:
+> R: `(void)argc` convierte la variable en una expresión descartada, lo que le indica al compilador que el parámetro no usado es intencional y suprime el warning `-Wunused-parameter` de `-Wextra`. Sería necesario usar `argc` cuando hace falta saber la cantidad de argumentos, por ejemplo para verificar que se pasó al menos uno (`if (argc < 2)`) o para iterar con un índice entero.
 
 ---
 
@@ -589,7 +589,7 @@ Salida esperada:
 ```
 
 ```
-LONGITUDES_PASA=
+LONGITUDES_PASA=SI
 ```
 _(SI o NO)_
 
@@ -616,7 +616,7 @@ make mayorlongitud
 ```
 
 ```
-MAYORLONGITUD_PASA=
+MAYORLONGITUD_PASA=SI
 ```
 _(SI o NO)_
 
@@ -635,7 +635,7 @@ make todosiguales
 ```
 
 ```
-TODOSIGUALES_PASA=
+TODOSIGUALES_PASA=SI
 ```
 _(SI o NO)_
 
@@ -652,7 +652,7 @@ make suma
 ```
 
 ```
-SUMA_PASA=
+SUMA_PASA=SI
 ```
 _(SI o NO)_
 
@@ -662,15 +662,15 @@ _(SI o NO)_
 
 **P10** — `GetLength` es recursiva pero en C una llamada recursiva consume un stack frame. Si llamaras `GetLength` con un string de 1.000.000 de caracteres, ¿qué pasaría? ¿Cómo lo resolverías?
 
-> R:
+> R: Con un string de 1.000.000 de caracteres, la recursión haría 1.000.000 de llamadas anidadas, cada una con su propio stack frame, y se agotaría la pila (stack overflow), con lo que el programa terminaría por una violación de segmento. Se resuelve con una versión iterativa: un bucle que recorre con un puntero y cuenta los caracteres usa memoria constante. Si el compilador aplica optimización de recursión de cola también ayudaría, pero en C no está garantizado.
 
 **P11** — En la Parte III, todos los programas usan `char **arg` para iterar en vez de un índice entero. ¿Qué ventaja tiene este estilo? ¿Cuándo sería preferible usar el índice?
 
-> R:
+> R: El estilo con puntero a puntero no necesita un índice ni `argc`: se recorre hasta el `NULL` que cierra `argv`, hay menos variables y menos riesgo de errores de límites (off-by-one), y expresa directamente "para cada argumento". Sería preferible usar el índice cuando se necesita saber la posición del elemento (por ejemplo, numerar los argumentos), acceder a elementos no consecutivos o recorrer hacia atrás, o cuando se prioriza que sea más legible para quien no está acostumbrado a la aritmética de punteros.
 
 **P12** — En C, `"hola"` es un literal de tipo `const char *`. Si intentaras modificar un carácter con `s[0] = 'H'`, el comportamiento es indefinido. ¿Por qué? ¿En qué parte de la memoria viven los literales?
 
-> R:
+> R: Modificar un literal es comportamiento indefinido porque el estándar no garantiza que sea escribible: los literales viven en la memoria estática, normalmente en una sección de solo lectura del ejecutable (`.rodata`), y escribir ahí hace que el sistema operativo genere una violación de segmento. Además, el compilador puede compartir un mismo literal entre varios usos. Para tener un string modificable hay que copiarlo a un arreglo (`char s[] = "hola"`) en el stack o al heap.
 
 ---
 

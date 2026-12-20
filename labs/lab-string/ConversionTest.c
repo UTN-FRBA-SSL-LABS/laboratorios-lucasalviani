@@ -17,7 +17,11 @@ int main(void) {
     assert(ToInteger("-7") == -7);
     assert(ToInteger("100") == 100);
 
-    /* ── Operacion libre — agregar tests aca ────────────────────────────── */
+    /* ── Operacion libre: IsNegative ────────────────────────────────────── */
+    assert(IsNegative("-7") == 1);
+    assert(IsNegative("7") == 0);
+    assert(IsNegative("0") == 0);
+    assert(IsNegative("-0") == 1);
 
     return 0;
 }

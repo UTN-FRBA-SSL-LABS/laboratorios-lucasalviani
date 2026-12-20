@@ -16,7 +16,9 @@
  * Post: devuelve el valor entero correspondiente a la cadena */
 int ToInteger(const char *s);
 
-/* TODO: agregar una operacion a definir libremente.
- * Documentar Pre, Post y firma antes del prototipo. */
+/* IsNegative: String -> Boolean
+ * Pre:  s != NULL
+ * Post: devuelve 1 si la cadena empieza con el signo '-', 0 si no */
+int IsNegative(const char *s);
 
 #endif
